@@ -61,6 +61,8 @@ main{flex:1;width:100%;display:flex;align-items:center;justify-content:center;pe
 @keyframes riffle{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:1}35%{transform:translate(var(--x),-26px) rotate(var(--r))}65%{transform:translate(calc(var(--x)*.2),-10px) rotate(calc(var(--r)*-.4))}92%{opacity:1}100%{transform:translate(0,0) rotate(0);opacity:0}}
 .btn.big{font-size:19px;padding:14px 34px;animation:glow 2s ease-in-out infinite}
 @keyframes glow{50%{box-shadow:0 0 22px var(--gold)}}
+.arrow{font-size:36px;color:var(--gold);line-height:1;margin-bottom:6px;animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(10px)}}
 .hint{color:var(--soft);font-size:13px;margin:6px 0;min-height:18px}
 footer{padding:8px 14px 20px}
 .btn{border:1px solid var(--gold);background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:12px 24px;border-radius:14px;cursor:pointer}
@@ -77,7 +79,7 @@ footer{padding:8px 14px 20px}
 <div class="face front" id="front"></div>
 </div></div></div></main>
 <div class="hint" id="hint"></div>
-<footer><button class="btn pri big" id="shuffle">🔀 ערבבו והתחילו</button></footer>
+<footer style="text-align:center"><div class="arrow" id="arrow">⬇</div><button class="btn pri big" id="shuffle">🔀 ערבבו והתחילו</button></footer>
 
 <script>
 /* ===== מאגר השאלות =====
@@ -124,7 +126,7 @@ const Q=[
 
 const $=id=>document.getElementById(id);
 const seen=new Set(),ALL=Q.filter(t=>!seen.has(t)&&seen.add(t));
-let order=[],pos=0,flipped=false,busy=false;
+let order=[],pos=0,used=0,flipped=false,busy=false;
 const card=$("card"),inner=$("inner"),front=$("front");
 
 function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -138,11 +140,11 @@ function setFlip(v,instant){
 function render(){
   if(pos>=order.length){
     front.innerHTML='<p class="q">סיימתם את החפיסה 🎉<br><br>רוצים לערבב ולהתחיל מחדש?</p>';
-    $("counter").textContent=order.length+" / "+order.length;
+    $("counter").textContent=ALL.length+" / "+ALL.length;
     setFlip(true,true);return;
   }
   front.innerHTML='<p class="q"></p>';front.firstChild.textContent=order[pos];
-  $("counter").textContent=(pos+1)+" / "+order.length;
+  $("counter").textContent=(used+pos+1)+" / "+ALL.length;
   setFlip(false,true);
 }
 function sparkles(){
@@ -166,7 +168,7 @@ function next(dir){
 function restart(){
   if(busy)return;busy=true;
   const d=$("deck"),b=$("shuffle");
-  d.classList.remove("intro");b.classList.remove("big");b.classList.remove("pri");b.textContent="🔀 ערבב חפיסה";
+  d.classList.remove("intro");$("arrow").style.display="none";b.classList.remove("big");b.classList.remove("pri");b.textContent="🔀 ערבב חפיסה";
   $("tapTxt").textContent="הפכו אותי";$("hint").textContent="מערבבים...";
   card.style.transform="";card.style.opacity="";card.style.visibility="hidden";
   const fans=[];
@@ -178,7 +180,10 @@ function restart(){
   }
   setTimeout(()=>{
     fans.forEach(f=>f.remove());
-    order=shuffleArr(ALL.slice());pos=0;render();
+    const rest=order.slice(pos+(flipped?1:0));
+    if(!rest.length){used=0;order=shuffleArr(ALL.slice())}
+    else{used+=pos+(flipped?1:0);order=shuffleArr(rest)}
+    pos=0;render();
     card.style.visibility="";deal();
     setTimeout(()=>busy=false,450);
   },1700);
